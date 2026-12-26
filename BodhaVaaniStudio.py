@@ -1441,6 +1441,7 @@ export default function(component) {
   }
   const guest=()=>demo&&!key;
   const ready=()=>!!key||demo;
+  const freeLimitReached=()=>guest()&&remaining===0&&Date.now()<resetsAt;
   const chatLimit=()=>guest()?12000:24000;
   const audioLimit=()=>guest()?1200:2500;
   function usageLine(){
@@ -1472,7 +1473,9 @@ export default function(component) {
     const id=uid(),timeout=setTimeout(()=>{if(pending?.id===id){pending=null;reject(Error('Response timed out. Check the terminal and try again.'))}},action==='extract'?960000:105000);
     pending={resolve,reject,id,timeout};
     const token=action==='extract'&&/\.(pdf|txt|docx)$/i.test(params.filename)?'':key;
-    root.sender('event',{...params,id,action,token,lang,level,style,bridge,visitor:demo?browserId():''});
+    // A saved reply keeps its spoken language even when the learner changes the picker.
+    const requestLang=action==='speak'&&langs.includes(params.lang)?params.lang:lang;
+    root.sender('event',{...params,id,action,token,lang:requestLang,level,style,bridge,visitor:demo?browserId():''});
   });
   root.receive=data=>{
     updateUsage(data);
@@ -1779,7 +1782,7 @@ export default function(component) {
     if(!question){$('#draft').focus();notify('Type your idea or record a voice message.');return}
     if(key && (question.includes(key)||(!teach&&(source?.text.includes(key)||source?.name.includes(key))))){notify('Remove your API key from the message.');return}
     let answer,lesson=base(),feedback=teach;
-    const compareOnly=teach&&lesson?.demo!=null&&(!ready()||(guest()&&remaining===0&&Date.now()<resetsAt));
+    const compareOnly=teach&&lesson?.demo!=null&&(!ready()||freeLimitReached());
     if(compareOnly){
       answer=lesson.demo===CRICKET?cricketCopy[lang][3]+'\n\nrange(1, 7) → 1, 2, 3, 4, 5, 6\n\n'+cricketCopy[lang][4]:'**Compare your explanation**\n\n'+examples[lesson.demo].points.map(p=>'• '+p).join('\n')+'\n\nWhich idea would you add? Try again in one sentence. Live feedback is available when you have AI requests left.';
     }else{
@@ -1867,9 +1870,9 @@ export default function(component) {
         `<option value="${l}" ${language===l?'selected':''}>${l==='English'?l:l+' · '+practiceText[l].native}</option>`
       ).join('')}</select></label>`;
   }
-  function quizView(){
+  function quizView(keepError=false){
     const g=game,i=g.picks.length-(g.checked?1:0),c=g.set[i],t=practiceText[lang];
-    if(!modal)$('#notice').hidden=true;
+    if(!modal&&!keepError)$('#notice').hidden=true;
     const picker=practiceLanguage(lang,g.lesson.demo!=null);
     if(i===g.set.length){
       const missed=g.set.filter((x,j)=>x.answer!==g.picks[j]);g.missed=missed;
@@ -1878,7 +1881,11 @@ export default function(component) {
       ${g.lesson.demo===CRICKET?`<p class="teachPrompt">${txt(cricketCopy[lang][4])}</p>${btn('explainRun','bulb','Teach it back','secondary')}`:`<p>${missed.length?t.repeat:t.teach}</p>`}
       ${g.lesson.demo===0?btn('cricket','right','Try the cricket challenge','secondary'):''}
       ${g.set.map((x,j)=>`<div class="summary"><strong>${x.answer===g.picks[j]?'✓':'↻'} ${txt(x.q)}</strong><small>${txt(x.choices[x.answer])}</small></div>`).join('')}
-      ${missed.length&&ready()?btn('remedy','bulb',t.remedy,'secondary'):''}
+      ${!missed.length?'':ready()&&!freeLimitReached()?btn('remedy','bulb',t.remedy,'secondary'):
+        `<details class="localReason"><summary>${txt(t.remedy)}</summary>
+          <strong>${txt(missed[0].q)}</strong>
+          ${compareTrace(missed[0],g.picks[g.set.indexOf(missed[0])],lang)}
+          <p>${txt(missed[0].why)}</p></details>`}
       <p>${t.local}${missed.length&&g.recorded?' <span lang="en">Missed questions added to Review.</span>':''}</p>
       <div class="row">${btn('retry','repeat',t.retry,'plain')+btn('queue','plus',missed.length?t.missed:t.all,'primary')}</div>
       <div class="resultsLink" lang="en">${btn('seeProgress','level','View my progress','plain')}</div>`,'score');
@@ -2078,9 +2085,10 @@ export default function(component) {
       case 'hint':game.hint=true;quizView();break;
       case 'next':if(game.checked&&game.picks.length===game.set.length)finishQuiz(game);game.checked=false;game.hint=false;quizView();break;
       case 'remedy':{
+        if(freeLimitReached()){quizView();$('.localReason').open=true;break}
         const c=game.missed[0],choice=c.choices[game.picks[game.set.indexOf(c)]];
         const answer=await run('Finding a different example…',()=>rpc('remedy',{lesson:game.lesson.answer,problem:c.q,choice,expected:c.choices[c.answer]}));
-        if(!answer){quizView();break}
+        if(!answer){quizView(true);break}
         const question=c.q+'\n\nMy answer was “'+choice+'”. How should I think about this?';
         chat.items.push({id:uid(),question,answer,lang,feedback:true,correction:true});
         teach=false;clearAudio();render('answer');break;}
@@ -2143,7 +2151,7 @@ export default function(component) {
   root.addEventListener('keydown',e=>{
     if(e.isComposing)return;
     if(modal&&e.key==='Tab'){
-      const a=$$('.box button:not([disabled]),.box input,.box textarea,.box a,.box select');
+      const a=$$('.box button:not([disabled]),.box input,.box textarea,.box a,.box select,.box summary');
       if(!a.length){e.preventDefault();return}
       if(e.shiftKey&&(e.target===a[0]||e.target===$('.box'))){e.preventDefault();a.at(-1).focus()}
       if(!e.shiftKey&&e.target===a.at(-1)){e.preventDefault();a[0].focus()}
