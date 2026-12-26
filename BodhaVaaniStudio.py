@@ -701,6 +701,32 @@ CSS = r"""
 #bv .practiceLanguage{color:var(--green);background:var(--tint);padding:7px 11px;border-radius:24px;line-height:1.6}
 #bv .scoreLine strong{font-size:21px;color:var(--green)}
 #bv .quizBox .summary small{font-size:15px}
+#bv .insights{max-width:780px}
+#bv .metrics,#bv .dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#bv .metrics>div,#bv .week{border-radius:18px;background:var(--panel);padding:18px 20px;border:1px solid var(--stroke)}
+#bv .metrics strong{display:block;font:500 36px/1.25 var(--serif);margin-top:5px;color:var(--green)}
+#bv .metrics>div:first-child{background:#103e35;border-color:#103e35}
+#bv .metrics>div:first-child :is(strong,small){color:#e1f3e6}
+#bv .week,#bv .insights .practice{margin:20px 0 26px}
+#bv .dates{grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;margin-top:18px;gap:4px}
+#bv .dates b{display:grid;place-items:center;width:min(100%,42px);aspect-ratio:1;margin:6px auto;border-radius:50%;background:var(--muted);color:var(--quiet);font-size:13px}
+#bv .dates .active,#bv .parts .filled{background:var(--button);color:white}
+#bv .today b{outline:2px solid #d09b3c;outline-offset:2px}
+#bv .topic,#bv .privacy{display:flex;align-items:center;gap:18px;padding:19px 0;border-bottom:1px solid var(--stroke)}
+#bv .topic>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#bv .topic small{display:block;margin-top:4px}
+#bv .parts{display:flex;gap:4px;max-width:180px;margin-top:10px}
+#bv .parts i{flex:1;background:var(--stroke);height:5px;border-radius:4px}
+#bv .privacy{border:none;flex-wrap:wrap;justify-content:space-between}
+#bv .privacy small{max-width:480px}
+@media(max-width:600px){
+ #bv .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #bv .metrics>div,#bv .week{padding:13px 10px}
+ #bv .dates small{font-size:11px}
+ #bv .topic{gap:9px;flex-wrap:wrap}
+ #bv .topic>div{min-width:132px}
+ #bv .week .row{flex-wrap:wrap}
+}
 #bv .summary+button{margin-top:16px}
 #bv .tile .plate{max-height:45%;right:10px;bottom:4px}
 @media(max-width:650px){
@@ -1267,7 +1293,7 @@ export default function(component) {
   }
   const clean=x=>x.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#{1,5}\s+/gm,'').replace(/`/g,'').trim();
   function nav(){
-    const links=[['study','book','Study room'],['saved','save','Saved lessons'],['review','repeat','Review']];
+    const links=[['study','book','Study room'],['saved','save','Saved lessons'],['review','repeat','Review'],['progress','level','My progress']];
     return `<aside><div class="brand">${logo}BodhaVaani${ib('closeNav','x','Close menu','icon mobile')}</div>
       ${btn('new','plus','New lesson','new')}
       <div class="navs">${links.map(([a,i,title])=>`<button data-a="${a}" class="${screen===a?'selected':''}">${icon(i,19)}${title}${a==='review'&&due().length?'<b>'+due().length+'</b>':''}</button>`).join('')}</div>
@@ -1358,6 +1384,66 @@ export default function(component) {
     ${saved.map((m,i)=>`<div class="listItem"><button class="reopen" data-a="reopen-${i}"><strong>${txt(m.question)}</strong><small>${txt(m.lang)} · ${txt(clean(m.answer).slice(0,96))}…</small></button>${ib('download-'+i,'downfile','Download notes')+ib('delete-'+i,'trash','Delete lesson')}</div>`).join('')}<p id="noResults" hidden>No lessons match your search.</p>`:
     `<div class="empty">${icon('save',32)}<h3>Keep a lesson for later</h3><p>Click Save below a reply. Your files and API key stay out of saved lessons.</p>${btn('new','plus','Start a lesson','primary')}</div>`}</div></div>`;
   }
+  // Calendar day in the student's timezone, independent of daylight saving changes.
+  function localDay(date=new Date()){
+    return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000;
+  }
+  function attempts(){
+    return read('practice',[]).filter(a=>a && Number.isInteger(a.day) &&
+      Number.isInteger(a.right) && a.right>=0 && a.right<=3 &&
+      (a.demo===null || (Number.isInteger(a.demo)&&examples[a.demo])) &&
+      typeof a.id==='string' && langs.includes(a.language));
+  }
+  function finishQuiz(g){
+    // Save counts only. Never store unsaved prompts, answers or file contents.
+    const result={day:localDay(),id:g.lesson.id,demo:g.lesson.demo??null,
+      right:g.set.filter((q,i)=>q.answer===g.picks[i]).length,language:lang};
+    write('practice',[result,...attempts().slice(0,999)]);
+  }
+  function dashboard(){
+    const history=attempts(),today=localDay(),days=new Map(),topics=new Map();
+    let right=0,streak=0;
+    for(const a of history){
+      right+=a.right;
+      days.set(a.day,(days.get(a.day)||0)+1);
+      const key=a.demo==null?'lesson:'+a.id:'starter:'+a.demo;
+      if(!topics.has(key))topics.set(key,{...a,count:0,best:0});
+      const topic=topics.get(key);
+      topic.count++;
+      topic.best=Math.max(topic.best,a.right);
+    }
+    for(let d=days.has(today)?today:today-1;days.has(d);d--)streak++;
+    const rows=[...topics.values()].sort((a,b)=>a.right-b.right);
+    const total=history.length*3,readyCards=due().length;
+    const stat=(value,name)=>`<div><small>${name}</small><strong>${value}</strong></div>`;
+    const week=Array.from({length:7},(_,i)=>{
+      const day=today-6+i,count=days.get(day)||0,date=new Date(day*86400000);
+      const name=date.toLocaleDateString('en',{weekday:'short',timeZone:'UTC'});
+      return `<div class="${i===6?'today':''}"><small>${name}</small><b class="${count?'active':''}">${count||'–'}</b></div>`;
+    }).join('');
+    return `<div class="scroll"><div class="wrap page insights">
+      <h2>My progress</h2>
+      <p>${total?right+' correct answers out of '+total+'. '+(days.has(today)?'You practised today.':'Finish a quiz today to keep learning.'):'Finish a three-question quiz to see your results here.'}</p>
+      <div class="metrics">${stat(history.length,'Quizzes')+stat(total?Math.round(100*right/total)+'%':'—','Accuracy')+stat(streak, 'Day streak')+stat(readyCards,'Cards due')}</div>
+      <div class="week"><div class="row"><h3>Last 7 days</h3><small>Quizzes per day</small></div>
+      <div class="dates">${week}</div></div>
+      ${readyCards?`<div class="practice"><strong>${readyCards} ${readyCards===1?'card is':'cards are'} ready to review</strong>${btn('review','repeat','Review now','primary')}</div>`:''}
+      ${rows.length?`<h3>Topic practice</h3><small>Lowest recent scores first. Each quiz has three questions.</small>
+      ${rows.map(a=>{
+        const note=saved.find(m=>m.id===a.id);
+        const active=chats.flatMap(c=>c.items).find(m=>m.id===a.id);
+        const name=examples[a.demo]?.title||note?.question||active?.question||'Personal lesson';
+        const action=a.demo!=null?btn('practise-'+a.demo,'repeat','Practise','secondary'):
+          note?btn('reopen-'+saved.indexOf(note),'book','Open','secondary'):'';
+        return `<div class="topic"><div><strong>${txt(name.slice(0,90))}</strong>
+          <small>${a.language} · ${a.count} ${a.count===1?'attempt':'attempts'} · Best ${a.best}/3</small>
+          <div class="parts" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<a.right?'filled':''}"></i>`).join('')}</div>
+          </div><b>${a.right}/3</b>${action}</div>`;
+      }).join('')}`:`<div class="practice"><strong>Try Python loops in ${lang}</strong>${btn('demo-0','book','Start lesson','primary')}</div>`}
+      <div class="privacy"><small>Only on this browser · Up to 1,000 recent quizzes, including retries. Complete a quiz each day to build your streak.</small>
+      ${total?btn('resetProgress','trash','Clear progress','plain'):''}</div>
+    </div></div>`;
+  }
   function review(){
     const d=due(),c=d[0];
     const language=langs.includes(c?.language)?c.language:'English',t=practiceText[language];
@@ -1385,9 +1471,9 @@ export default function(component) {
     const player=$('audio'),wasPlaying=player&&!player.paused,currentTime=player?.currentTime,rate=player?.playbackRate;
     root.className=(dark?'night ':'')+(navOpen?'':'closed ')+(drawer?'drawer':'');
     root.innerHTML=`${drawer?'<button aria-label="Dismiss navigation" data-a="closeNav" class="shade"></button>':''}${nav()}
-    <main><div class="bar"><div class="row left">${ib('toggle','panel','Toggle sidebar','icon desktop')+ib('toggle','menu','Open menu','icon mobile')}<strong class="crumb">${screen==='study'?'Study room':screen==='saved'?'Saved lessons':'Review'}</strong></div>
+    <main><div class="bar"><div class="row left">${ib('toggle','panel','Toggle sidebar','icon desktop')+ib('toggle','menu','Open menu','icon mobile')}<strong class="crumb">${screen==='study'?'Study room':screen==='saved'?'Saved lessons':screen==='progress'?'My progress':'Review'}</strong></div>
     <div class="row left">${pick('lang',langs,lang,'Reply language','globe')+pick('level',levels,level,'Learning level','level')}${ib('settings','gear','Study settings','icon mobile')}</div></div>
-    ${screen==='study'?chat.items.length?conversation():home():screen==='saved'?library():review()}
+    ${screen==='study'?chat.items.length?conversation():home():screen==='saved'?library():screen==='progress'?dashboard():review()}
     </main>
     <div id="layer"></div><div id="notice" hidden role="status"></div><input id="file" type="file" hidden accept=".pdf,.txt,.docx,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac">`;
     resize();
@@ -1653,7 +1739,10 @@ export default function(component) {
       case 'new':fresh();render('top');$('#draft').focus();break;
       case 'toggle':if(matchMedia('(max-width:850px)').matches)drawer=!drawer;else navOpen=!navOpen;render();break;
       case 'closeNav':drawer=false;render();break;
-      case 'study':case 'review':case 'saved':goto(a);break;
+      case 'study':case 'review':case 'saved':case 'progress':goto(a);break;
+      case 'practise':example(i);quiz();break;
+      case 'resetProgress':confirmBox('Clear quiz progress?','This removes scores and your streak in this browser. Your saved lessons and review cards will stay.','resetYes');break;
+      case 'resetYes':if(write('practice',[])){close();render('top')}break;
       case 'demo':example(i);break;
       case 'chat':chat=chats[i];teach=false;clearAudio();goto('study');$('.scroll').scrollTop=$('.scroll').scrollHeight;break;
       case 'forget':confirmBox('Close this chat?','Unsaved messages and its attached text will be removed from this tab.','forgetYes-'+i);break;
@@ -1717,7 +1806,7 @@ export default function(component) {
       case 'quiz':quiz();break;
       case 'pick':if(!game.checked){game.picks.push(i);game.checked=true;quizView()}break;
       case 'hint':game.hint=true;quizView();break;
-      case 'next':game.checked=false;game.hint=false;quizView();break;
+      case 'next':if(game.checked&&game.picks.length===game.set.length)finishQuiz(game);game.checked=false;game.hint=false;quizView();break;
       case 'remedy':{
         const c=game.missed[0],choice=c.choices[game.picks[game.set.indexOf(c)]];
         const answer=await run('Finding a different example…',()=>rpc('remedy',{lesson:game.lesson.answer,problem:c.q,choice,expected:c.choices[c.answer]}));
