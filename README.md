@@ -2,9 +2,11 @@
 
 *Your language. Your voice. Your learning.*
 
-[**Open the study room**](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/) · [**Watch the 42-second demo**](https://drive.google.com/file/d/1jo3lSonTZM5zDtczAIgyyGHzGVc0D6ZP/view?usp=drivesdk)
+[**Open the study room**](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/) · [**Download the narrated demo (55 seconds, MP4)**](https://github.com/bhanuprakash-cpu/BodhaVaani/raw/refs/heads/main/BodhaVaani-Demo.mp4)
 
 BodhaVaani is a multilingual study assistant. Ask a question in your own words, upload class notes or record your voice. Get an explanation in a familiar language, then test what you remember.
+
+The narrated demo follows one Python question through a Sarvam explanation, the Listen feature, a Telugu quiz and a second attempt at a missed question.
 
 ## Try the learning loop without an API key
 
@@ -20,7 +22,7 @@ What does `range(4)` produce? A student who answers “1, 2, 3, 4” has the cou
 
 **Photosynthesis** and **Coin probability** also work without a key. The starter explanations are in English and the built-in quizzes support all 11 languages. On phones, use the bottom navigation to move between **Study**, **Saved**, **Review** and **Progress**.
 
-## Try the Telugu example from the video
+## Try the Telugu cricket example
 
 Choose **Telugu**, **Beginner** and **Worked examples**. Send this question in the chat box.
 
