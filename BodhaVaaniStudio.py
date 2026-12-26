@@ -766,6 +766,84 @@ CSS = r"""
 #bv .inputWrap:has(.demoNote)+.explore{margin-top:25px}
 @media(max-width:410px){#bv .demoNote{font-size:11px;gap:5px}}
 @media(max-height:600px){#bv .dock .demoNote{display:none}}
+#bv .quickNav,#bv .phoneBrand,#bv .phoneNew{display:none}
+#bv .bar .pick span,#bv .controls .pick span{overflow:hidden;text-overflow:ellipsis}
+#bv .dueLink{display:flex;width:100%;border-radius:15px;padding:12px 16px;gap:12px;text-align:left;background:var(--tint);color:var(--green);margin:20px 0 0}
+#bv .dueLink span{flex:1;font-weight:600;font-size:14px}
+#bv .dueLink:hover{box-shadow:inset 0 0 0 1px var(--green)}
+#bv .resultsLink{margin-top:14px;border-top:1px solid var(--stroke);padding-top:10px;text-align:center}
+#bv .resultsLink button{color:var(--green)}
+#bv .metrics strong,#bv .dates b,#bv .scoreLine strong{font-variant-numeric:tabular-nums}
+#bv .navs button:hover{background:#ffffff15}
+#bv .practice .row{flex-wrap:wrap}
+#bv .tile:focus-visible{outline-offset:3px}
+#bv .insights .topic .secondary{min-height:42px}
+#bv #notice{bottom:auto;top:76px;font-size:13px;padding:10px 16px}
+#bv .messages article{overflow-wrap:anywhere}
+@media(max-width:850px){
+ #bv .quickNav{display:grid;grid-template-columns:repeat(4,1fr);flex:none;padding:5px 6px max(5px,env(safe-area-inset-bottom));border-top:1px solid var(--stroke);background:var(--panel)}
+ #bv .quickNav button{position:relative;flex-direction:column;font-size:12px;padding:6px 1px;gap:4px;min-height:49px;border-radius:13px;color:var(--quiet);font-weight:500}
+ #bv .quickNav [aria-current]{color:var(--green);font-weight:700;background:var(--tint)}
+ #bv .quickNav b{background:#ffdc8a;color:#103e35;position:absolute;left:calc(50% + 6px);top:1px;min-width:17px;font-size:11px;padding:1px 4px;border-radius:12px}
+ #bv .phoneBrand{display:block;font:500 19px/1 var(--serif);letter-spacing:-.05em}
+ #bv .phoneNew{display:flex;color:var(--green);border-radius:50%;width:34px;height:36px;background:var(--tint)}
+ #bv .dock{padding-bottom:7px}
+ #bv .bar .row:first-child{gap:4px}
+ #bv .dock .accuracy{display:none}
+ #bv .bar .row{min-width:0}
+ #bv .bar .row:first-child{flex:none}
+ #bv .bar .pick{min-width:0;min-height:40px}
+ #bv .bar .pick span{white-space:nowrap}
+ #bv .bar .icon{flex:none}
+ #bv .bar .row:last-child{justify-content:flex-end}
+ #bv .bar{gap:5px}
+ #bv #notice{top:60px}
+ #bv.drawer .shade{width:100%;height:100%}
+ #bv .scroll{scroll-padding:12px}
+}
+@media(max-width:650px){
+ #bv .landing{padding:15px 0 20px}
+ #bv .art{width:clamp(125px,19vh,165px);margin-bottom:6px}
+ #bv h1{font-size:clamp(28px,8.3vw,36px);text-wrap:balance}
+ #bv .lead{margin:9px auto 14px;font-size:14px}
+ #bv .explore,#bv .inputWrap:has(.demoNote)+.explore{margin:17px 0 10px}
+ #bv .tile{height:82px;padding:9px 14px}
+ #bv .tile .plate{right:30px;width:66px;bottom:7px}
+ #bv .tile strong{font-size:20px;margin-top:2px}
+ #bv .tile small{font-size:12px}
+ #bv .dock .compose{padding:9px 10px 7px}
+ #bv .dock #draft{min-height:27px;max-height:90px}
+ #bv .controls .pick{min-width:0}
+ #bv .controls .icon,#bv .controls .send{flex:none}
+ #bv .compose .controls{margin-top:5px}
+ #bv .bar .row:last-child .mobile{display:none}
+ #bv .dueLink{margin-top:14px;padding:11px 12px}
+ #bv .page{padding:21px 0}
+ #bv .practice .row button{flex:1 0 auto}
+ #bv .practice .row{width:100%}
+ #bv .demoHeading h2{font-size:29px}
+ #bv .demoNote{margin-top:6px;flex-wrap:wrap;gap:4px}
+ #bv .demoNote button{min-height:30px}
+}
+@media(max-height:520px){
+ #bv .quickNav{display:none}
+ #bv .bar{min-height:46px;padding-top:3px;padding-bottom:3px}
+ #bv .dock .compose{padding:4px 8px}
+}
+@media(max-width:410px){
+ #bv .phoneBrand{font-size:17px}
+ #bv .lead{font-size:13px}
+ #bv .explore small{max-width:none}
+ #bv .bar .pick{max-width:calc((100vw - 150px)/2)}
+ #bv .tile{height:77px}
+ #bv .tile .plate{width:59px}
+}
+@media(max-width:345px){
+ #bv .explore small{max-width:104px}
+ #bv .phoneBrand{font-size:16px}
+ #bv .bar .pick{max-width:calc((100vw - 130px)/2)}
+}
+
 
 """
 
@@ -1229,6 +1307,15 @@ export default function(component) {
   let saved=read('notes',[]),deck=read('cards',[]);
   let key='',lang='English',level=levels[0],style=styles[0],bridge=true,dark=false,navOpen=true,drawer=false;
   let screen='study',chats=[],chat,modal='',busy='',teach=false,recording=null,timer,pending,notifier;
+  // Save only display preferences. Never persist the API key or draft.
+  const [preferredLang,preferredLevel,preferredStyle,night]=read('display',[]);
+  if(langs.includes(preferredLang))lang=preferredLang;
+  if(levels.includes(preferredLevel))level=preferredLevel;
+  if(styles.includes(preferredStyle))style=preferredStyle;
+  dark=night===true;
+  function rememberDisplay(){
+    try{localStorage.setItem('bva3-display',JSON.stringify([lang,level,style,dark]))}catch{}
+  }
   let staged=null,game=null,shown=false,playing='',sound='',listenText='',voiceLang,voiceIndex=0;
   let n=3,tosses=[],light=true,prevFocus=null;
   const last=()=>chat.items.at(-1), base=()=>chat.items.findLast(item=>!item.feedback);
@@ -1308,8 +1395,14 @@ export default function(component) {
     txt(x).replace(/^#{1,5}\s+(.+)$/gm,'<strong>$1</strong>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/^\s*[-*] /gm,'• ').replace(/\n/g,'<br>')).join('');
   }
   const clean=x=>x.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#{1,5}\s+/gm,'').replace(/`/g,'').trim();
+  const links=[['study','book','Study room'],['saved','save','Saved lessons'],['review','repeat','Review'],['progress','level','My progress']];
+  function quickNav(){
+    const count=due().length;
+    return `<nav aria-label="Study navigation" class="quickNav">${links.map(([page,ico],i)=>
+      `<button data-a="go-${i}" ${page===screen?'aria-current="page"':''}>${icon(ico,19)}${['Study','Saved','Review','Progress'][i]}${page==='review'&&count?'<b>'+count+'</b>':''}</button>`
+    ).join('')}</nav>`;
+  }
   function nav(){
-    const links=[['study','book','Study room'],['saved','save','Saved lessons'],['review','repeat','Review'],['progress','level','My progress']];
     return `<aside><div class="brand">${logo}BodhaVaani${ib('closeNav','x','Close menu','icon mobile')}</div>
       ${btn('new','plus','New lesson','new')}
       <div class="navs">${links.map(([a,i,title])=>`<button data-a="${a}" class="${screen===a?'selected':''}">${icon(i,19)}${title}${a==='review'&&due().length?'<b>'+due().length+'</b>':''}</button>`).join('')}</div>
@@ -1335,11 +1428,13 @@ export default function(component) {
     </section>`;
   }
   function home(){
+    const count=due().length;
     return `<div class="scroll"><div class="landing wrap">
       ${hero}
       <h1>What would you like to <em>learn?</em></h1>
-      <p class="lead">Start with a question, your voice, or your study material.</p>
+      <p class="lead">Type, speak or attach your study notes.</p>
       ${composer()}
+      ${count?`<button class="dueLink" data-a="go-2">${icon('repeat',19)}<span>${count} ${count===1?'card is':'cards are'} ready to review</span>${icon('right',18)}</button>`:''}
       <div class="row explore"><h3>Explore a lesson</h3><small>Free quizzes · 11 languages</small></div>
       <div class="tiles">${examples.map((item,i)=>`<button data-a="demo-${i}" class="tile t${i}"><span class="eyebrow">${item.tag}</span>${icon('up',17)}<strong>${item.title}</strong><small>${item.caption}</small>${illus(i)}</button>`).join('')}</div>
       </div></div>`;
@@ -1501,18 +1596,19 @@ export default function(component) {
   }
   function resize(){
     const box=$('#draft');if(!box)return;
-    box.style.height='auto';box.style.height=Math.min(145,Math.max(42,box.scrollHeight))+'px';
+    box.style.height='auto';box.style.height=Math.min(145,Math.max(box.closest('.dock')?27:42,box.scrollHeight))+'px';
   }
   function render(scroll='keep'){
     const prev=$('.scroll')?.scrollTop||0;
     const player=$('audio'),wasPlaying=player&&!player.paused,currentTime=player?.currentTime,rate=player?.playbackRate;
     root.className=(dark?'night ':'')+(navOpen?'':'closed ')+(drawer?'drawer':'');
     root.innerHTML=`${drawer?'<button aria-label="Dismiss navigation" data-a="closeNav" class="shade"></button>':''}${nav()}
-    <main><div class="bar"><div class="row left">${ib('toggle','panel','Toggle sidebar','icon desktop')+ib('toggle','menu','Open menu','icon mobile')}<strong class="crumb">${screen==='study'?'Study room':screen==='saved'?'Saved lessons':screen==='progress'?'My progress':'Review'}</strong></div>
+    <main><div class="bar"><div class="row left">${ib('toggle','panel','Toggle sidebar','icon desktop')+ib('toggle','menu','Open menu','icon mobile')+(chat.items.length||screen!=='study'?ib('new','plus','New lesson','phoneNew'):'<span class="phoneBrand">BodhaVaani</span>')}<strong class="crumb">${screen==='study'?'Study room':screen==='saved'?'Saved lessons':screen==='progress'?'My progress':'Review'}</strong></div>
     <div class="row left">${pick('lang',langs,lang,'Reply language','globe')+pick('level',levels,level,'Learning level','level')}${ib('settings','gear','Study settings','icon mobile')}</div></div>
     ${screen==='study'?chat.items.length?conversation():home():screen==='saved'?library():screen==='progress'?dashboard():review()}
-    </main>
+    ${quickNav()}</main>
     <div id="layer"></div><div id="notice" hidden role="status"></div><input id="file" type="file" hidden accept=".pdf,.txt,.docx,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac">`;
+    $('main').inert=drawer;
     resize();
     const el=$('.scroll');
     if(scroll==='answer'&&last()) el.scrollTop=Math.max(0,$('#item'+(chat.items.length-1)).getBoundingClientRect().top-el.getBoundingClientRect().top-22);
@@ -1533,7 +1629,7 @@ export default function(component) {
     $('.box').focus({preventScroll:true});
   }
   function close(){
-    $('#layer').innerHTML='';modal='';$('main').inert=false;$('aside').inert=false;
+    $('#layer').innerHTML='';modal='';$('main').inert=drawer;$('aside').inert=false;
     prevFocus?.focus({preventScroll:true});
   }
   const loading=()=>show(busy,'<div class="loader"></div><small>Keep this tab open while we work.</small>','busy',true);
@@ -1680,7 +1776,8 @@ export default function(component) {
       ${g.set.map((x,j)=>`<div class="summary"><strong>${x.answer===g.picks[j]?'✓':'↻'} ${txt(x.q)}</strong><small>${txt(x.choices[x.answer])}</small></div>`).join('')}
       ${missed.length&&ready()?btn('remedy','bulb',t.remedy,'secondary'):''}
       <p>${t.local}${missed.length&&g.recorded?' <span lang="en">Missed questions added to Review.</span>':''}</p>
-      <div class="row">${btn('retry','repeat',t.retry,'plain')+btn('queue','plus',missed.length?t.missed:t.all,'primary')}</div>`,'score');
+      <div class="row">${btn('retry','repeat',t.retry,'plain')+btn('queue','plus',missed.length?t.missed:t.all,'primary')}</div>
+      <div class="resultsLink" lang="en">${btn('seeProgress','level','View my progress','plain')}</div>`,'score');
     }else{
       const correct=g.picks[i]===c.answer;
       show(t.question+' '+(i+1)+(lang==='English'?' of ':' / ')+g.set.length,`<div class="row questionStep">
@@ -1717,8 +1814,7 @@ export default function(component) {
   function commitDeck(next){
     if(!write('cards',next))return false;
     deck=next;clearTurn();
-    const badge=$('.navs [data-a=review]');
-    if(badge){
+    for(const badge of $$('.navs [data-a=review],.quickNav [data-a=go-2]')){
       badge.querySelector('b')?.remove();
       const count=due().length;
       if(count){const b=document.createElement('b');b.textContent=count;badge.append(b)}
@@ -1802,6 +1898,8 @@ export default function(component) {
       case 'new':fresh();render('top');$('#draft').focus();break;
       case 'toggle':if(matchMedia('(max-width:850px)').matches)drawer=!drawer;else navOpen=!navOpen;render();break;
       case 'closeNav':drawer=false;render();break;
+      case 'go':goto(links[i][0]);break;
+      case 'seeProgress':close();goto('progress');break;
       case 'study':case 'review':case 'saved':case 'progress':goto(a);break;
       case 'practise':example(i);quiz();break;
       case 'resetProgress':confirmBox('Clear quiz progress?','This removes scores and your streak in this browser. Your saved lessons and review cards will stay.','resetYes');break;
@@ -1810,7 +1908,7 @@ export default function(component) {
       case 'chat':chat=chats[i];teach=false;clearAudio();goto('study');$('.scroll').scrollTop=$('.scroll').scrollHeight;break;
       case 'forget':confirmBox('Close this chat?','Unsaved messages and its attached text will be removed from this tab.','forgetYes-'+i);break;
       case 'forgetYes':close();if(chats.splice(i,1)[0]===chat)fresh();render();break;
-      case 'dark':dark=!dark;root.classList.toggle('night',dark);
+      case 'dark':dark=!dark;rememberDisplay();root.classList.toggle('night',dark);
         if(modal){const other=$('aside [data-a=dark]');other.innerHTML=icon(dark?'sun':'moon');other.title=dark?'Light mode':'Dark mode';other.setAttribute('aria-label',other.title);el.innerHTML=icon(dark?'sun':'moon')+(dark?'Light mode':'Dark mode');el.setAttribute('aria-label',dark?'Light mode':'Dark mode');el.title=el.getAttribute('aria-label')}
         else render();break;
       case 'close':close();staged=null;break;
@@ -1923,6 +2021,7 @@ export default function(component) {
       if(x.id==='lang')lang=x.value;
       if(x.id==='level')level=x.value;
       if(x.id==='style')style=x.value;
+      rememberDisplay();
       x.parentElement.querySelector('span').textContent=x.value;
       const translate=$('[data-a=translate]');
       if(translate){translate.hidden=lang==='English';translate.querySelector('span').textContent='Explain in '+lang}
@@ -1946,6 +2045,16 @@ export default function(component) {
     if(e.key==='Enter'&&e.target.id==='token')$('[data-a=apply]').click();
     if(e.key==='Enter'&&e.target.id==='draft'&&!e.shiftKey&&!busy){e.preventDefault();submit()}
   });
+  // When a phone rotates, keep the page usable if the drawer was open.
+  const narrow=matchMedia('(max-width:850px)');
+  const onLayout=()=>{
+    if(!root.isConnected){narrow.removeEventListener('change',onLayout);return}
+    if(!narrow.matches&&drawer){
+      drawer=false;root.classList.remove('drawer');$('.shade')?.remove();
+      $('main').inert=!!modal;
+    }
+  };
+  narrow.addEventListener('change',onLayout);
   fresh();render();
   if(demo)refreshUsage();
 }
