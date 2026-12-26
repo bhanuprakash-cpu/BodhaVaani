@@ -4,27 +4,30 @@
 
 [**Open the study room**](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/) · [**Download the narrated demo (55 seconds, MP4)**](https://github.com/bhanuprakash-cpu/BodhaVaani/raw/refs/heads/main/BodhaVaani-Demo.mp4)
 
-BodhaVaani is a multilingual study assistant. Ask a question in your own words, upload class notes or record your voice. Get an explanation in a familiar language, then test what you remember.
+A beginner might know that `range(6)` runs six times and still print the wrong numbers on a cricket scoreboard. **BodhaVaani** helps learners spot that mistake, explain it in a familiar language and test the same idea on a different problem.
 
-The narrated demo follows one Python question through a Sarvam explanation, the Listen feature, a Telugu quiz and a second attempt at a missed question.
+## Try the cricket challenge without an API key
 
-## Try the learning loop without an API key
+1. Open the [study room](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/) and select **Cricket challenge · Python**. Predict what the loop prints. Choose **1, 2, 3, 4, 5, 6** to see where your prediction differs from Python’s output.
+2. Switch the quiz to **Telugu**. Your answer stays selected. Compare the two rows, then pick the loop that numbers the six legal balls of an over from 1 to 6.
+3. Use that rule to label a row of seats. Choose **Retry** on the results screen for different seat numbers and a different order of choices.
+4. Open **Review** to try the missed question again, or **My progress** to see your accuracy and practice streak.
 
-What does `range(4)` produce? A student who answers “1, 2, 3, 4” has the count right but the starting point wrong. BodhaVaani gives feedback, remembers the missed question and brings it back for another try.
+**Why does `range(1, 7)` end at 6?** Choose **Teach it back** on the results screen. Type your reasoning or record it with the microphone. With live tutoring, Sarvam 105B receives your explanation and your choices from that round. You can listen to its feedback. Without live access, use the written rule and example to check your own explanation.
 
-1. Choose **Python loops** under **Explore a lesson**. Move the slider to **6** to see the output change from 0 through 5.
-2. Select **Quiz me**. Switch the quiz language to **Telugu** or another supported language. You can switch back to English without losing your place.
-3. Answer all three questions. Try **1, 2, 3, 4** for the first to see how BodhaVaani explains the mistake.
-4. Select **View my progress** to see your accuracy, streak, weekly activity and cards due. Choose **Review now** to practise the missed question. With a perfect score you can choose **Review all** on the results screen instead.
-5. Use a hint if needed, then answer from memory. The correct sequence for `range(4)` is **0, 1, 2, 3**.
+The challenge uses fixed rules to check the output. It never executes student code. Practice works in English and ten Indian languages. The [55-second video](https://github.com/bhanuprakash-cpu/BodhaVaani/raw/refs/heads/main/BodhaVaani-Demo.mp4) shows the companion chat lesson, audio, Telugu quiz and review flow.
+
+## Practise another way
+
+In **Python loops**, move the slider to 6 and check the output. In **Photosynthesis**, block the sunlight. In **Coin probability**, toss a coin ten times and compare your result to the theoretical probability. Choose **Quiz me** in any of these lessons. The three starter explanations are in English and the quizzes work in all eleven languages.
 
 **Smart revision** prioritises repeated mistakes. A missed review returns in 10 minutes. Correct answers move the next review out by 1, 3, 7, 14 and then 30 days. Missed starter questions are saved automatically. For AI-generated quizzes, you choose which cards to keep from the results screen.
 
-**Photosynthesis** and **Coin probability** also work without a key. The starter explanations are in English and the built-in quizzes support all 11 languages. On phones, use the bottom navigation to move between **Study**, **Saved**, **Review** and **Progress**.
+On phones, use the bottom navigation to move between **Study**, **Saved**, **Review** and **Progress**.
 
 ## Try the Telugu cricket example
 
-Choose **Telugu**, **Beginner** and **Worked examples**. Send this question in the chat box.
+Select **New lesson**. Choose **Telugu**, **Beginner** and **Worked examples**. Send this question in the chat box.
 
 > Explain a Python for loop to a beginner using a cricket over. Give one short code example that prints ball numbers 1 to 6.
 
@@ -78,7 +81,7 @@ To use live tutoring locally, open **Settings**, enter your [personal Sarvam API
 
 ## Privacy
 
-Live requests send relevant text, recent chat context or audio through the app server to Sarvam. Use material you have permission to share. Saved lessons, review cards, display preferences and up to 1,000 recent quiz results stay in the current browser profile until cleared. Other people who use that profile can see them.
+Live requests send relevant text, recent chat context, challenge answers during teach-back or audio through the app server to Sarvam. Use material you have permission to share. Saved lessons, review cards, display preferences and up to 1,000 recent quiz results stay in the current browser profile until cleared. Other people who use that profile can see them.
 
 ## About the project
 

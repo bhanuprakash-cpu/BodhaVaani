@@ -845,6 +845,32 @@ CSS = r"""
 }
 
 
+#bv .cricket{width:100%;margin:18px 0 0;border:1px solid var(--stroke);border-radius:16px;padding:12px 18px;background:var(--panel);gap:14px;text-align:left}
+#bv .cricket:hover{border-color:var(--green);background:var(--tint)}
+#bv .cricket span{flex:1}
+#bv .cricket strong,#bv .cricket small{display:block;line-height:1.55}
+#bv .cricket strong{color:var(--green);font-size:16px}
+#bv .cricket small{font-size:13px}
+#bv .cricket+.explore{margin-top:22px}
+#bv .trace{display:flex;gap:5px;margin:4px 0 8px;flex-wrap:wrap}
+#bv .trace b{display:grid;place-items:center;min-width:26px;height:28px;padding:0 3px;background:var(--button);color:white;border-radius:7px;font:600 14px/1 monospace}
+#bv .trace b.diff{background:#ffdfb5;color:#753222;border:1px dashed #913d26}
+#bv .comparison{margin:10px 0}
+#bv .quizBox:has(.cricketCode) .ask{font-size:18px;margin:14px 0}
+#bv .quizBox:has(.cricketCode) .solution{margin:12px 0}
+#bv .cricketCode{margin:12px 0;background:#123d35;color:#fbf5dc;padding:12px 16px;white-space:pre-wrap;border-radius:12px;font:15px/1.65 monospace}
+#bv .cricketCode b{color:#f3c780}
+#bv .quizBox .solution p{white-space:pre-line}
+#bv .quizBox .teachPrompt{margin:14px 0 5px}
+@media(max-width:600px){
+ #bv .cricket{padding:9px 12px;gap:10px;margin-top:12px}
+ #bv .cricket strong{font-size:14px}
+ #bv .cricket small{font-size:12px}
+ #bv .cricket svg:first-child{width:34px}
+ #bv .trace{gap:3px}
+ #bv .trace b{min-width:22px;font-size:12px}
+ #bv .cricket+.explore{margin-top:14px}
+}
 """
 
 JS = r"""
@@ -1298,6 +1324,76 @@ export default function(component) {
       ]
     },
   };
+  // Keep the same code and positions when switching language, even after a hint.
+  // Prompt, repair, transfer, rule, teach-back and the label for the learner's trace.
+  const cricketCopy={
+    English:['Which numbers does range(6) produce?', 'Number the six legal balls in an over from 1 to 6. Which range works?', 'Now print the seat numbers', 'With one number, counting starts at 0. With two, it starts at the first number. The stop number is always left out.', 'Why does range(1, 7) end at 6?', 'Your pick'],
+    Telugu:['range(6) ఏ సంఖ్యలను ఇస్తుంది?', 'ఒక ఓవర్‌లోని ఆరు చెల్లుబాటు అయ్యే బంతులకు 1 నుంచి 6 వరకు సంఖ్యలు ఇవ్వాలి. ఏది సరైనది?', 'ఇప్పుడు ఈ సీట్ల నంబర్లను ముద్రించండి', 'ఒకే సంఖ్య ఇస్తే లెక్క 0 నుంచి మొదలవుతుంది. రెండు ఇస్తే మొదటి సంఖ్య నుంచి మొదలవుతుంది. చివరి హద్దు లెక్కలోకి రాదు.', 'range(1, 7) ఎందుకు 6 దగ్గర ఆగుతుంది?', 'మీ ఎంపిక'],
+    Hindi:['range(6) से कौन सी संख्याएँ मिलती हैं?', 'एक ओवर की छह वैध गेंदों को 1 से 6 तक गिनना है। कौन सा विकल्प सही है?', 'अब इन सीटों के नंबर छापें', 'एक संख्या देने पर गिनती 0 से शुरू होती है। दो देने पर पहली संख्या से शुरू होती है। अंतिम सीमा को गिनते नहीं हैं।', 'range(1, 7) में आखिरी संख्या 6 क्यों है?', 'आपका चयन'],
+    Tamil:['range(6) எந்த எண்களைத் தரும்?', 'ஓர் ஓவரின் ஆறு செல்லுபடியான பந்துகளுக்கு 1 முதல் 6 வரை எண்கள் தர எதைப் பயன்படுத்தலாம்?', 'இப்போது இந்த இருக்கை எண்களை அச்சிடுங்கள்', 'ஓர் எண் கொடுத்தால் எண்ணிக்கை 0 இல் தொடங்கும். இரண்டு எண்கள் கொடுத்தால் முதல் எண்ணில் தொடங்கும். இறுதி எல்லை சேராது.', 'range(1, 7) ஏன் 6 இல் முடிகிறது?', 'உங்கள் தேர்வு'],
+    Kannada:['range(6) ಯಾವ ಸಂಖ್ಯೆಗಳನ್ನು ಕೊಡುತ್ತದೆ?', 'ಒಂದು ಓವರ್‌ನ ಆರು ಮಾನ್ಯ ಎಸೆತಗಳಿಗೆ 1 ರಿಂದ 6 ರವರೆಗೆ ಸಂಖ್ಯೆ ನೀಡಲು ಯಾವುದು ಸರಿಯಾಗಿದೆ?', 'ಈಗ ಈ ಆಸನಗಳ ಸಂಖ್ಯೆಗಳನ್ನು ಮುದ್ರಿಸಿ', 'ಒಂದು ಸಂಖ್ಯೆ ಕೊಟ್ಟರೆ ಎಣಿಕೆ 0 ರಿಂದ ಆರಂಭವಾಗುತ್ತದೆ. ಎರಡು ಕೊಟ್ಟರೆ ಮೊದಲ ಸಂಖ್ಯೆಯಿಂದ ಆರಂಭವಾಗುತ್ತದೆ. ಕೊನೆಯ ಮಿತಿ ಸೇರುವುದಿಲ್ಲ.', 'range(1, 7) ಏಕೆ 6 ಕ್ಕೆ ನಿಲ್ಲುತ್ತದೆ?', 'ನಿಮ್ಮ ಆಯ್ಕೆ'],
+    Malayalam:['range(6) ഏതൊക്കെ സംഖ്യകൾ നൽകും?', 'ഒരു ഓവറിലെ ആറ് സാധുവായ പന്തുകൾക്ക് 1 മുതൽ 6 വരെ നമ്പർ നൽകാൻ ഏത് തിരഞ്ഞെടുക്കണം?', 'ഇനി ഈ സീറ്റ് നമ്പറുകൾ അച്ചടിക്കുക', 'ഒരു സംഖ്യ നൽകിയാൽ എണ്ണൽ 0 ൽ തുടങ്ങും. രണ്ടെണ്ണം നൽകിയാൽ ആദ്യ സംഖ്യയിൽ തുടങ്ങും. അവസാന പരിധി ഉൾപ്പെടില്ല.', 'range(1, 7) എന്തുകൊണ്ട് 6 ൽ അവസാനിക്കുന്നു?', 'നിങ്ങളുടെ തിരഞ്ഞെടുപ്പ്'],
+    Marathi:['range(6) कोणत्या संख्या देते?', 'एका षटकातील सहा वैध चेंडूंना 1 ते 6 क्रमांक देण्यासाठी योग्य पर्याय कोणता?', 'आता या आसनांचे क्रमांक छापा', 'एक संख्या दिल्यास मोजणी 0 पासून सुरू होते. दोन दिल्यास पहिल्या संख्येपासून सुरू होते. शेवटची मर्यादा मोजली जात नाही.', 'range(1, 7) मधील शेवटची संख्या 6 का आहे?', 'तुमची निवड'],
+    Bengali:['range(6) কোন সংখ্যাগুলো দেয়?', 'এক ওভারের ছয়টি বৈধ বলকে 1 থেকে 6 পর্যন্ত নম্বর দিতে কোনটি ব্যবহার করবেন?', 'এবার এই আসনগুলোর নম্বর ছাপুন', 'একটি সংখ্যা দিলে গণনা 0 থেকে শুরু হয়। দুটি দিলে প্রথম সংখ্যা থেকে শুরু হয়। শেষ সীমাটি গণনায় আসে না।', 'range(1, 7) কেন 6 এ শেষ হয়?', 'আপনার পছন্দ'],
+    Gujarati:['range(6) કઈ સંખ્યાઓ આપે છે?', 'એક ઓવરના છ માન્ય બોલને 1 થી 6 સુધીના નંબર આપવા કયો વિકલ્પ સાચો છે?', 'હવે આ બેઠકોના નંબર છાપો', 'એક સંખ્યા આપો તો ગણતરી 0 થી શરૂ થાય છે. બે આપો તો પહેલી સંખ્યાથી શરૂ થાય છે. અંતિમ મર્યાદા ગણાતી નથી.', 'range(1, 7) શા માટે 6 પર અટકે છે?', 'તમારી પસંદગી'],
+    Punjabi:['range(6) ਕਿਹੜੇ ਅੰਕ ਦਿੰਦਾ ਹੈ?', 'ਇੱਕ ਓਵਰ ਦੀਆਂ ਛੇ ਸਹੀ ਗੇਂਦਾਂ ਨੂੰ 1 ਤੋਂ 6 ਤੱਕ ਨੰਬਰ ਦੇਣ ਲਈ ਕਿਹੜਾ ਵਿਕਲਪ ਠੀਕ ਹੈ?', 'ਹੁਣ ਇਨ੍ਹਾਂ ਸੀਟਾਂ ਦੇ ਨੰਬਰ ਛਾਪੋ', 'ਇੱਕ ਅੰਕ ਦੇਣ ਨਾਲ ਗਿਣਤੀ 0 ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ। ਦੋ ਦੇਣ ਨਾਲ ਪਹਿਲੇ ਅੰਕ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ। ਆਖਰੀ ਹੱਦ ਗਿਣੀ ਨਹੀਂ ਜਾਂਦੀ।', 'range(1, 7) ਦਾ ਆਖਰੀ ਅੰਕ 6 ਕਿਉਂ ਹੈ?', 'ਤੁਹਾਡੀ ਚੋਣ'],
+    Odia:['range(6) କେଉଁ ସଂଖ୍ୟାଗୁଡ଼ିକ ଦିଏ?', 'ଗୋଟିଏ ଓଭରର ଛଅଟି ବୈଧ ବଲକୁ 1 ରୁ 6 ପର୍ଯ୍ୟନ୍ତ ନମ୍ବର ଦେବା ପାଇଁ କେଉଁଟି ଠିକ୍?', 'ଏବେ ଏହି ଆସନଗୁଡ଼ିକର ନମ୍ବର ଛାପନ୍ତୁ', 'ଗୋଟିଏ ସଂଖ୍ୟା ଦେଲେ ଗଣନା 0 ରୁ ଆରମ୍ଭ ହୁଏ। ଦୁଇଟି ଦେଲେ ପ୍ରଥମ ସଂଖ୍ୟାରୁ ଆରମ୍ଭ ହୁଏ। ଶେଷ ସୀମା ଗଣାଯାଏ ନାହିଁ।', 'range(1, 7) କାହିଁକି 6 ରେ ଶେଷ ହୁଏ?', 'ଆପଣଙ୍କ ଚୟନ']
+  };
+  const CRICKET=examples.length;
+  const ball=`<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="21" fill="#b84c39" stroke="#71362c" stroke-width="1.4"/>
+    <path d="M5 32Q21 43 41 12" fill="none" stroke="#893529" stroke-width="5" opacity=".45"/>
+    <path d="M4 28Q22 39 39 9" fill="none" stroke="#ffe1aa" stroke-width="2"/>
+    <path d="M4 24Q20 35 36 7M6 33Q25 42 42 13" fill="none" stroke="#ffecce" stroke-dasharray="2 2" stroke-width="1.5"/>
+    <path d="M10 18q4-9 14-10" fill="none" stroke="#f8a986" stroke-linecap="round" stroke-width="3"/>
+  </svg>`;
+  // Only generate integer ranges here. Learner input is never executed.
+  const sequence=(first,stop)=>Array.from({length:stop-first},(_,j)=>first+j);
+  function cricketSet(language,round=0){
+    const [predict,repair,transfer,rule]=cricketCopy[language];
+    const start=8+round*3, stop=start+4+(round%3);
+    function step(slot,prompt,bounds,answer){
+      const traces=bounds.map(([a,b])=>sequence(a,b));
+      const choices=slot===0?traces.map(xs=>xs.join(', ')):bounds.map(([a,b])=>'range('+a+', '+b+')');
+      const solution=traces[answer];
+      const why=rule+'\n'+(slot===0?'range(6)':choices[answer])+' → '+solution.join(', ');
+      return {...q(prompt,choices,answer,rule,why),traces,starter:CRICKET,slot};
+    }
+    const seatOptions=[[start,stop-1],[start+1,stop],[start,stop]];
+    const index=(round+2)%3;
+    seatOptions.splice(index,0,seatOptions.pop());
+    return [step(0,predict,[[1,7],[0,6],[0,7]],1),
+            step(1,repair,[[1,7],[1,6],[0,6]],0),
+            step(2,transfer+' · '+sequence(start,stop).join(', '),seatOptions,index)];
+  }
+  examples.push({title:'Cricket challenge',tag:'Python',quiz:cricketSet('English'),
+    points:['range(6) starts at 0 and ends at 5.','range(1, 7) starts at 1 and ends at 6.','Both produce exactly six numbers.']});
+  function openCricket(){
+    const words=cricketCopy[lang];
+    start({id:uid(),demo:CRICKET,question:examples[CRICKET].title,lang,
+      answer:words[3]+'\n\n`range(6)` → 0, 1, 2, 3, 4, 5\n`range(1, 7)` → 1, 2, 3, 4, 5, 6\n\n**'+words[4]+'**'});
+    quiz();
+  }
+  function compareTrace(c,pick,language){
+    if(c.starter!==CRICKET||!c.traces?.[pick])return '';
+    const target=c.traces[c.answer];
+    const line=(label,values)=>`<small>${txt(label)}</small><div class="trace">${values.map((v,j)=>
+      `<b class="${target[j]!==v?'diff':''}">${txt(v)}</b>`).join('')}${values.length<target.length?'<b class="diff">–</b>':''}</div>`;
+    const label=(name,index)=>c.slot===0?name:name+' · '+c.choices[index];
+    return '<div class="comparison">'+(pick!==c.answer?line(label(cricketCopy[language][5],pick),c.traces[pick]):'')+
+      line(label(practiceText[language].correct,c.answer),target)+'</div>';
+  }
+  function cricketLesson(lesson){
+    const trial=chat.cricketTrial;
+    if(lesson.demo!==CRICKET||!trial||trial.id!==lesson.id)return lesson.answer;
+    return lesson.answer+'\nPractice context only. Use this to target feedback on the new explanation. '+
+      'Do not assume an earlier mistake persists. '+JSON.stringify(trial.answers);
+  }
+  function rotateSeats(g){
+    // The next seats differ even across the wrap. Keep review cards keyed to the skill.
+    g.round=((g.round||0)+1)%12;
+    g.set=cricketSet(lang,g.round);
+  }
   const levels=['Beginner','Intermediate','Advanced'], styles=['Worked examples','Quick answer','Step by step','Socratic questions','Exam revision'];
   const pick=(id,values,value,label,ico)=>`<label class="pick">${icon(ico,17)}<span>${txt(value)}</span>${icon('down',15)}<select aria-label="${label}" id="${id}">${options(values,value)}</select></label>`;
   const options=(a,v)=>a.map(i=>`<option ${i===v?'selected':''}>${txt(i)}</option>`).join('');
@@ -1415,7 +1511,7 @@ export default function(component) {
   function composer(){
     const active=chat.items.length;
     return `<section class="inputWrap ${active?'dock':''}">
-    ${teach?`<div class="teaching">${icon('bulb')}<span>Explain the idea as if you were helping a friend.</span>${ib('cancelteach','x','Exit teach back')}</div>`:''}
+    ${teach?`<div class="teaching">${icon('bulb')}<span>${base()?.demo===CRICKET?txt(cricketCopy[lang][4]):'Explain the idea as if you were helping a friend.'}</span>${ib('cancelteach','x','Exit teach back')}</div>`:''}
     <div class="compose">
     ${chat.source?`<div class="source"><button data-a="preview">${icon('file',16)}<span>${txt(chat.source.name)}</span></button>${ib('remove','x','Remove source')}</div>`:''}
     <textarea rows="1" id="draft" maxlength="4000" placeholder="${teach?'In my own words…':active?'Ask a follow-up question…':'Ask a question or add your notes…'}" aria-label="Message BodhaVaani">${txt(chat.draft)}</textarea>
@@ -1435,8 +1531,9 @@ export default function(component) {
       <p class="lead">Type, speak or attach your study notes.</p>
       ${composer()}
       ${count?`<button class="dueLink" data-a="go-2">${icon('repeat',19)}<span>${count} ${count===1?'card is':'cards are'} ready to review</span>${icon('right',18)}</button>`:''}
+      <button type="button" class="cricket" data-a="cricket">${ball}<span><strong>Cricket challenge · Python</strong><small>Number six balls in an over. 3 questions · No API key needed</small></span>${icon('right',20)}</button>
       <div class="row explore"><h3>Explore a lesson</h3><small>Free quizzes · 11 languages</small></div>
-      <div class="tiles">${examples.map((item,i)=>`<button data-a="demo-${i}" class="tile t${i}"><span class="eyebrow">${item.tag}</span>${icon('up',17)}<strong>${item.title}</strong><small>${item.caption}</small>${illus(i)}</button>`).join('')}</div>
+      <div class="tiles">${examples.slice(0,CRICKET).map((item,i)=>`<button data-a="demo-${i}" class="tile t${i}"><span class="eyebrow">${item.tag}</span>${icon('up',17)}<strong>${item.title}</strong><small>${item.caption}</small>${illus(i)}</button>`).join('')}</div>
       </div></div>`;
   }
   function lab(id){
@@ -1475,11 +1572,11 @@ export default function(component) {
   function conversation(){
     return `<div class="scroll" id="history"><div class="wrap messages">
     ${chat.items.map((m,i)=>`<article id="item${i}">
-    ${m.demo!=null?`<div class="demoHeading">${illus(m.demo)}<div><div class="eyebrow">${examples[m.demo].tag} · Starter lesson</div><h2>${txt(m.question)}</h2></div></div>`:`<div class="question">${m.file?`<small>${icon('file',14)}${txt(m.file)}</small>`:''}${txt(m.question)}</div>`}
+    ${m.demo!=null?`<div class="demoHeading">${m.demo===CRICKET?ball:illus(m.demo)}<div><div class="eyebrow">${examples[m.demo].tag} · Starter lesson</div><h2>${txt(m.question)}</h2></div></div>`:`<div class="question">${m.file?`<small>${icon('file',14)}${txt(m.file)}</small>`:''}${txt(m.question)}</div>`}
     <div class="author"><span>${logo}</span>BodhaVaani <small>${m.correction?'Mistake review':m.feedback?'Teach it back':txt(m.lang)}</small></div>
     <div class="reply" dir="auto">${reply(m,i)}</div>
-    ${m.demo!=null?labCard(m.demo):''}
-    ${m===last()&&m.demo!=null?`<button data-a="translate" class="small" ${lang==='English'?'hidden':''}>${icon('globe')}<span>Explain in ${txt(lang)}</span></button>`:''}
+    ${m.demo!=null&&m.demo!==CRICKET?labCard(m.demo):''}
+    ${m===last()&&m.demo!=null&&m.demo!==CRICKET?`<button data-a="translate" class="small" ${lang==='English'?'hidden':''}>${icon('globe')}<span>Explain in ${txt(lang)}</span></button>`:''}
     <div class="actions">
     ${btn('listen-'+i,'sound','Listen')+btn('save-'+i,isSaved(m)?'tick':'save',isSaved(m)?'Saved':'Save')+ib('notes-'+i,'downfile','Download notes')+ib('copy-'+i,'copy','Copy answer')}
     </div>
@@ -1507,6 +1604,11 @@ export default function(component) {
   }
   function finishQuiz(g){
     // Save counts only. Never store unsaved prompts, answers or file contents.
+    if(g.lesson.demo===CRICKET){
+      chat.cricketTrial={id:g.lesson.id,answers:g.set.map((c,j)=>({
+        question:c.q,chosen:c.choices[g.picks[j]],expected:c.choices[c.answer]
+      }))};
+    }
     const result={day:localDay(),id:g.lesson.id,demo:g.lesson.demo??null,
       right:g.set.filter((q,i)=>q.answer===g.picks[i]).length,language:lang};
     write('practice',[result,...attempts().slice(0,999)]);
@@ -1582,7 +1684,7 @@ export default function(component) {
     <h3>${txt(c.q)}</h3>
     ${shown||feedback?`<div class="solution">
     ${feedback&&!feedback.correct?`<p class="missedPick"><span lang="en">You chose</span> · ${txt(c.choices[feedback.pick])}</p>`:''}
-    <p><b>✓ ${feedback?.correct?t.correct:t.answer} · ${txt(c.choices[c.answer])}</b></p><p>${txt(c.why)}</p></div>
+    <p><b>✓ ${feedback?.correct?t.correct:t.answer} · ${txt(c.choices[c.answer])}</b></p>${compareTrace(c,feedback?.pick??c.answer,language)}<p>${txt(c.why)}</p></div>
     ${feedback?`<div class="row" lang="en"><small>${feedback.correct?'Next review · '+txt(time(feedback.next)):'Try again in 10 minutes'}</small>${btn('advanceCard','right',ready.length?'Next card':'Finish','primary')}</div>`:
     `<div class="row left">${btn('again','repeat',t.again,'secondary')+btn('got','tick',t.got+' · '+interval,'primary')}</div>`}`:
     `${c.choices.map((s,i)=>`<button class="choice" data-a="recall-${i}"><b>${String.fromCharCode(65+i)}</b><span>${txt(s)}</span></button>`).join('')}
@@ -1679,17 +1781,17 @@ export default function(component) {
     let answer,lesson=base(),feedback=teach;
     const compareOnly=teach&&lesson?.demo!=null&&(!ready()||(guest()&&remaining===0&&Date.now()<resetsAt));
     if(compareOnly){
-      answer='**Compare your explanation**\n\n'+examples[lesson.demo].points.map(p=>'• '+p).join('\n')+'\n\nWhich idea would you add? Try again in one sentence. Live feedback is available when you have AI requests left.';
+      answer=lesson.demo===CRICKET?cricketCopy[lang][3]+'\n\nrange(1, 7) → 1, 2, 3, 4, 5, 6\n\n'+cricketCopy[lang][4]:'**Compare your explanation**\n\n'+examples[lesson.demo].points.map(p=>'• '+p).join('\n')+'\n\nWhich idea would you add? Try again in one sentence. Live feedback is available when you have AI requests left.';
     }else{
       if(!askKey())return;
       if(!teach&&source&&source.text.length>chatLimit()){notify('Open the attachment and shorten the source for the free demo.');return}
       const recent=chat.items.slice(-4).map(m=>({question:m.question.slice(0,1500),answer:m.answer.slice(0,2200)}));
       answer=await run(teach?'Reading your explanation…':'Preparing your lesson…',()=>teach?
-        rpc('teach',{lesson:lesson.answer,question}):rpc('ask',{question,source:source?.text||'',recent,focus:lesson&&last()!==lesson?lesson.answer:''}));
+        rpc('teach',{lesson:cricketLesson(lesson),question}):rpc('ask',{question,source:source?.text||'',recent,focus:lesson&&last()!==lesson?lesson.answer:''}));
       if(!answer)return;
     }
     if(!chat.items.length){chats.unshift(chat);chat.title=(source?.name||question).slice(0,66)}
-    chat.items.push({id:uid(),question,answer,feedback,lang:compareOnly?'English':lang,file:!teach?source?.name:'',ref:teach?null:source});
+    chat.items.push({id:uid(),question,answer,feedback,lang:compareOnly&&lesson.demo!==CRICKET?'English':lang,file:!teach?source?.name:'',ref:teach?null:source});
     teach=false;chat.draft='';clearAudio();render('answer');
   }
   function readData(file){
@@ -1746,6 +1848,7 @@ export default function(component) {
   // Only explicit Review saves private, AI-generated question cards.
   // Use stable IDs so a change of language never changes scoring or adds duplicate cards.
   function starterQuiz(id,language){
+    if(id===CRICKET)return cricketSet(language);
     const localized=practiceText[language].lessons?.[id];
     return examples[id].quiz.map((source,index)=>({
       ...source,...localized?.[index],starter:id,slot:index
@@ -1772,7 +1875,8 @@ export default function(component) {
       const missed=g.set.filter((x,j)=>x.answer!==g.picks[j]);g.missed=missed;
       const score=g.set.length-missed.length;
       show(t.done,`<div class="row scoreLine"><strong>${lang==='English'?score+' of '+g.set.length+' correct':t.score+' · '+score+' / '+g.set.length}</strong>${picker}</div>
-      <p>${missed.length?t.repeat:t.teach}</p>
+      ${g.lesson.demo===CRICKET?`<p class="teachPrompt">${txt(cricketCopy[lang][4])}</p>${btn('explainRun','bulb','Teach it back','secondary')}`:`<p>${missed.length?t.repeat:t.teach}</p>`}
+      ${g.lesson.demo===0?btn('cricket','right','Try the cricket challenge','secondary'):''}
       ${g.set.map((x,j)=>`<div class="summary"><strong>${x.answer===g.picks[j]?'✓':'↻'} ${txt(x.q)}</strong><small>${txt(x.choices[x.answer])}</small></div>`).join('')}
       ${missed.length&&ready()?btn('remedy','bulb',t.remedy,'secondary'):''}
       <p>${t.local}${missed.length&&g.recorded?' <span lang="en">Missed questions added to Review.</span>':''}</p>
@@ -1782,9 +1886,10 @@ export default function(component) {
       const correct=g.picks[i]===c.answer;
       show(t.question+' '+(i+1)+(lang==='English'?' of ':' / ')+g.set.length,`<div class="row questionStep">
       <div class="progress"><div style="width:${(i+1)/g.set.length*100}%"></div></div>${picker}</div>
+      ${c.starter===CRICKET?`<pre class="cricketCode"><b>for</b> i <b>in</b> ${i===0?'range(6)':g.checked?txt(c.choices[c.answer]):'_____'}:\n    print(i)</pre>`:''}
       <h3 class="ask">${txt(c.q)}</h3>
-      ${c.choices.map((choice,j)=>`<button data-a="pick-${j}" class="choice ${g.checked?j===c.answer?'correct':g.picks[i]===j?'wrong':'':''}" ${g.checked?'disabled':''}><b>${String.fromCharCode(65+j)}</b><span>${txt(choice)}</span></button>`).join('')}
-      ${g.checked?`<div class="solution"><strong>${correct?t.correct:t.answer+' '+String.fromCharCode(65+c.answer)}</strong><p>${txt(c.why)}</p></div>${btn('next','right',i===g.set.length-1?t.results:t.next,'primary')}`:g.hint?`<p class="hint">${txt(c.hint)}</p>`:btn('hint','bulb',t.hint,'plain')}`,'quiz');
+      ${c.choices.map((choice,j)=>`<button ${c.starter===CRICKET&&g.checked?'hidden':''} data-a="pick-${j}" class="choice ${g.checked?j===c.answer?'correct':g.picks[i]===j?'wrong':'':''}" ${g.checked?'disabled':''}><b>${String.fromCharCode(65+j)}</b><span>${txt(choice)}</span></button>`).join('')}
+      ${g.checked?`<div class="solution"><strong>${correct?t.correct:c.starter===CRICKET?t.answer+' · '+txt(c.choices[c.answer]):t.answer+' '+String.fromCharCode(65+c.answer)}</strong>${compareTrace(c,g.picks[i],lang)}<p>${txt(c.starter===CRICKET?cricketCopy[lang][3]:c.why)}</p></div>${btn('next','right',i===g.set.length-1?t.results:t.next,'primary')}`:g.hint?`<p class="hint">${txt(c.hint)}</p>`:btn('hint','bulb',t.hint,'plain')}`,'quiz');
     }
     $('.box').lang=t.code;
     $('.box').classList.add('quizBox');
@@ -1901,7 +2006,11 @@ export default function(component) {
       case 'go':goto(links[i][0]);break;
       case 'seeProgress':close();goto('progress');break;
       case 'study':case 'review':case 'saved':case 'progress':goto(a);break;
-      case 'practise':example(i);quiz();break;
+      case 'cricket':
+        if(chat.draft.trim()||chat.source){notify('Send or clear your draft before starting a challenge.');break}
+        if(modal)close();
+        openCricket();break;
+      case 'practise':if(i===CRICKET)openCricket();else{example(i);quiz()}break;
       case 'resetProgress':confirmBox('Clear quiz progress?','This removes scores and your streak in this browser. Your saved lessons and review cards will stay.','resetYes');break;
       case 'resetYes':if(write('practice',[])){close();render('top')}break;
       case 'demo':example(i);break;
@@ -1975,7 +2084,9 @@ export default function(component) {
         const question=c.q+'\n\nMy answer was “'+choice+'”. How should I think about this?';
         chat.items.push({id:uid(),question,answer,lang,feedback:true,correction:true});
         teach=false;clearAudio();render('answer');break;}
-      case 'retry':game.picks=[];game.hint=false;game.checked=false;quizView();break;
+      case 'explainRun':
+        close();teach=true;render('bottom');$('#draft').focus();break;
+      case 'retry':if(game.lesson.demo===CRICKET)rotateSeats(game);game.picks=[];game.hint=false;game.checked=false;quizView();break;
       case 'queue':queue();break;
       case 'cardHint':reviewHint=true;render();$('.revision .hint')?.scrollIntoView({block:'nearest'});break;
       case 'recall':rate(a,i);break;
@@ -2012,7 +2123,7 @@ export default function(component) {
       const main=$('#lang');
       main.value=x.value;
       main.dispatchEvent(new Event('change',{bubbles:true}));
-      game.set=starterQuiz(game.lesson.demo,lang);
+      game.set=game.lesson.demo===CRICKET?cricketSet(lang,game.round):starterQuiz(game.lesson.demo,lang);
       quizView();
       if(!game.checked && !game.hint)$('#quizLang').focus({preventScroll:true});
       return;
@@ -2023,6 +2134,7 @@ export default function(component) {
       if(x.id==='style')style=x.value;
       rememberDisplay();
       x.parentElement.querySelector('span').textContent=x.value;
+      if(x.id==='lang'&&teach&&base()?.demo===CRICKET&&$('.teaching span'))$('.teaching span').textContent=cricketCopy[lang][4];
       const translate=$('[data-a=translate]');
       if(translate){translate.hidden=lang==='English';translate.querySelector('span').textContent='Explain in '+lang}
       if(x.id==='lang'&&!modal&&lang!=='English')notify('Quizzes and live replies in '+lang+'. Starter lessons are in English.');
