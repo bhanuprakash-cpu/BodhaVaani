@@ -701,6 +701,22 @@ CSS = r"""
 #bv .practiceLanguage{color:var(--green);background:var(--tint);padding:7px 11px;border-radius:24px;line-height:1.6}
 #bv .scoreLine strong{font-size:21px;color:var(--green)}
 #bv .quizBox .summary small{font-size:15px}
+#bv .revCounts{display:flex;gap:10px;flex-wrap:wrap}
+#bv .revCounts span{display:flex;align-items:center;gap:8px;background:var(--tint);color:var(--green);padding:9px 14px;border-radius:14px;font-size:13px}
+#bv .revCounts b{font-size:19px}
+#bv .revision .review{overflow-wrap:anywhere}
+#bv .revision .row{flex-wrap:wrap}
+#bv .revision .choice span{min-width:0}
+#bv .revision .missedPick{color:var(--quiet)}
+@media(max-width:500px){
+ #bv .revision .revCounts{gap:4px;display:grid;grid-template-columns:repeat(3,1fr)}
+ #bv .revision .revCounts span{display:block;font-size:12px;padding:8px;text-align:center}
+ #bv .revision .revCounts b{display:block}
+ #bv .revision>p{font-size:13px;line-height:1.5;margin-bottom:12px}
+ #bv .revision .review{margin-top:12px}
+}
+#bv .revision .choice+.row{margin-top:20px}
+#bv .revision>small{display:block;margin-bottom:16px}
 #bv .insights{max-width:780px}
 #bv .metrics,#bv .dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #bv .metrics>div,#bv .week{border-radius:18px;background:var(--panel);padding:18px 20px;border:1px solid var(--stroke)}
@@ -1216,7 +1232,7 @@ export default function(component) {
   let staged=null,game=null,shown=false,playing='',sound='',listenText='',voiceLang,voiceIndex=0;
   let n=3,tosses=[],light=true,prevFocus=null;
   const last=()=>chat.items.at(-1), base=()=>chat.items.findLast(item=>!item.feedback);
-  const due=()=>deck.filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+  const due=()=>deck.filter(c=>c.due<=Date.now()).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.due-b.due);
   function fresh(){
     chat={id:uid(),items:[],draft:'',source:null,title:'New lesson'};
     screen='study';teach=false;drawer=false;clearAudio();
@@ -1399,6 +1415,9 @@ export default function(component) {
     const result={day:localDay(),id:g.lesson.id,demo:g.lesson.demo??null,
       right:g.set.filter((q,i)=>q.answer===g.picks[i]).length,language:lang};
     write('practice',[result,...attempts().slice(0,999)]);
+    const missed=g.set.filter((q,i)=>q.answer!==g.picks[i]);
+    g.recorded=false;
+    if(missed.length && g.lesson.demo!=null)g.recorded=addCards(missed,true);
   }
   function dashboard(){
     const history=attempts(),today=localDay(),days=new Map(),topics=new Map();
@@ -1444,22 +1463,40 @@ export default function(component) {
       ${total?btn('resetProgress','trash','Clear progress','plain'):''}</div>
     </div></div>`;
   }
+  // Keep the displayed card stable if another one becomes due while reading.
+  let currentCard=null, feedback=null, reviewHint=false;
+  const intervals=[1,3,7,14,30];
+  const daysFor=c=>intervals[Math.min(intervals.length-1,c.stage)];
   function review(){
-    const d=due(),c=d[0];
+    const ready=due();
+    if(!feedback && !ready.includes(currentCard))currentCard=ready[0];
+    const c=feedback?.card||currentCard;
     const language=langs.includes(c?.language)?c.language:'English',t=practiceText[language];
-    const days=c?[1,3,7][Math.min(2,c.stage)]:1;
+    const days=c?daysFor(c):1;
     const interval=language==='English'?days+'d':days+' '+t.days;
     const soon=deck.slice().sort((a,b)=>a.due-b.due)[0];
-    return `<div class="scroll"><div class="wrap page"><h2>Review</h2>
-    <p>Try recalling the answer before you flip the card.</p>
-    ${c?`<div class="review" lang="${t.code}"><div class="row"><div class="eyebrow" lang="en">${d.length} due</div>
-    ${practiceLanguage(language,false)}${ib('drop','trash','Remove review card')}</div>
+    const time=c=>new Date(c.due).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    const priority=ready.filter(x=>x.priority>1).length;
+    return `<div class="scroll"><div class="wrap page revision"><h2>Smart revision</h2>
+    <p>Missed starter questions appear here automatically. For personal lessons, choose which quizzes to save from the results screen.</p>
+    ${deck.length?`<div class="revCounts"><span><b>${ready.length}</b> Due now</span><span><b>${priority}</b> Priority</span><span><b>${deck.length-ready.length}</b> Scheduled</span></div>`:''}
+    ${c?`<div class="review" lang="${t.code}"><div class="row">
+    <div class="eyebrow" lang="en">${txt(examples[c.starter]?.title||'Practice card')}</div>
+    ${practiceLanguage(language,false)}${feedback?'':ib('drop','trash','Remove review card')}</div>
+    ${c.priority>1&&!feedback?`<small lang="en">You missed this more than once.</small>`:''}
     <h3>${txt(c.q)}</h3>
-    ${shown?`<div class="solution"><b>${txt(c.choices[c.answer])}</b><p>${txt(c.why)}</p></div>
-    <div class="row left">${btn('again','repeat',t.again,'secondary') + btn('got','tick',t.got+' · '+interval,'primary')}</div>`:btn('flip','book',t.reveal,'primary')}</div>`:
-    `<div class="empty">${icon('repeat',32)}<h3>${deck.length?'You’re caught up':'Make your first review card'}</h3>
-    <p>${deck.length?`Next review in this browser on ${txt(new Date(soon.due).toLocaleString())}.`:'Take a quiz, then add tricky questions to your review deck.'}</p>${btn('new','plus','Start a lesson','primary')}</div>`}
-    ${deck.length?`<div class="row"><small>${deck.length} ${deck.length===1?'card':'cards'} saved in this browser</small>${btn('clearCards','trash','Clear deck','plain')}</div>`:''}
+    ${shown||feedback?`<div class="solution">
+    ${feedback&&!feedback.correct?`<p class="missedPick"><span lang="en">You chose</span> · ${txt(c.choices[feedback.pick])}</p>`:''}
+    <p><b>✓ ${feedback?.correct?t.correct:t.answer} · ${txt(c.choices[c.answer])}</b></p><p>${txt(c.why)}</p></div>
+    ${feedback?`<div class="row" lang="en"><small>${feedback.correct?'Next review · '+txt(time(feedback.next)):'Try again in 10 minutes'}</small>${btn('advanceCard','right',ready.length?'Next card':'Finish','primary')}</div>`:
+    `<div class="row left">${btn('again','repeat',t.again,'secondary')+btn('got','tick',t.got+' · '+interval,'primary')}</div>`}`:
+    `${c.choices.map((s,i)=>`<button class="choice" data-a="recall-${i}"><b>${String.fromCharCode(65+i)}</b><span>${txt(s)}</span></button>`).join('')}
+    ${reviewHint?`<p class="hint">${txt(c.hint)}</p>`:''}
+    <div class="row">${!reviewHint&&c.hint?btn('cardHint','bulb',t.hint,'plain'):''}${btn('flip','book',t.reveal,'secondary')}</div>`}</div>`:
+    `<div class="empty">${icon('repeat',32)}<h3>${deck.length?'You’re caught up':'Start with a short quiz'}</h3>
+    <p>${deck.length?'Next review · '+txt(time(soon)):'Open Python loops and choose Quiz me. Each missed question becomes a practice card.'}</p>${deck.length?btn('refreshCards','repeat','Check again','secondary'):btn('demo-0','book','Open Python loops','primary')}</div>`}
+    ${deck.length?`<small>Repeated mistakes come first. A miss returns in 10 minutes. Correct recalls space reviews out by 1, 3, 7, 14 and 30 days.</small>
+    <div class="row"><small>${deck.length} ${deck.length===1?'card':'cards'} in this browser</small>${btn('clearCards','trash','Clear deck','plain')}</div>`:''}
     </div></div>`;
   }
   function resize(){
@@ -1610,8 +1647,7 @@ export default function(component) {
   }
 
 
-  // Closed-book checks generate a short, reusable set. Only explicit Review
-  // saves the question cards to the browser.
+  // Only explicit Review saves private, AI-generated question cards.
   // Use stable IDs so a change of language never changes scoring or adds duplicate cards.
   function starterQuiz(id,language){
     const localized=practiceText[language].lessons?.[id];
@@ -1643,7 +1679,7 @@ export default function(component) {
       <p>${missed.length?t.repeat:t.teach}</p>
       ${g.set.map((x,j)=>`<div class="summary"><strong>${x.answer===g.picks[j]?'✓':'↻'} ${txt(x.q)}</strong><small>${txt(x.choices[x.answer])}</small></div>`).join('')}
       ${missed.length&&ready()?btn('remedy','bulb',t.remedy,'secondary'):''}
-      <p>${t.local}</p>
+      <p>${t.local}${missed.length&&g.recorded?' <span lang="en">Missed questions added to Review.</span>':''}</p>
       <div class="row">${btn('retry','repeat',t.retry,'plain')+btn('queue','plus',missed.length?t.missed:t.all,'primary')}</div>`,'score');
     }else{
       const correct=g.picks[i]===c.answer;
@@ -1675,29 +1711,56 @@ export default function(component) {
     }
     game={lesson,set,picks:[],hint:false,checked:false};quizView();
   }
+  function clearTurn(){
+    currentCard=null;feedback=null;shown=false;reviewHint=false;
+  }
   function commitDeck(next){
     if(!write('cards',next))return false;
-    deck=next;shown=false;return true;
+    deck=next;clearTurn();
+    const badge=$('.navs [data-a=review]');
+    if(badge){
+      badge.querySelector('b')?.remove();
+      const count=due().length;
+      if(count){const b=document.createElement('b');b.textContent=count;badge.append(b)}
+    }
+    return true;
   }
   function sameCard(c,d){
     if(c.starter==null)return c.q===d.q && d.starter==null;
     if(d.starter!=null)return c.starter===d.starter && c.slot===d.slot;
     return !d.language && d.q===examples[c.starter].quiz[c.slot].q;
   }
-  function queue(){
-    const cards=game.missed.length?game.missed:game.set;
+  // Recording a miss and opening Review are separate. Switching languages or
+  // opening the same results again must never count as an additional mistake.
+  function addCards(cards,recordMiss){
     const next=deck.filter(d=>!cards.some(c=>sameCard(c,d)));
-    if(commitDeck(next.concat(cards.map(c=>({...c,language:lang,stage:0,due:Date.now()}))))){
-      close();screen='review';render('top');
+    for(const c of cards){
+      const old=deck.find(d=>sameCard(c,d));
+      const priority=(old?.priority||0)+(recordMiss?1:0);
+      next.push({...c,language:lang,priority,stage:recordMiss?0:(old?.stage||0),due:Date.now()});
+    }
+    return commitDeck(next);
+  }
+  function queue(){
+    const missed=game.missed.length>0;
+    if(addCards(missed?game.missed:game.set,missed&&!game.recorded)){
+      close();goto('review');
     }
   }
-  function rate(action){
-    const card=due()[0],next=deck.filter(c=>card!==c);
-    if(action!=='drop'){
-      const again=action==='again',days=[1,3,7][Math.min(card.stage,2)];
-      next.push({...card,due:Date.now()+(again?600000:86400000*days),stage:again?0:Math.min(2,card.stage+1)});
+  function rate(action,pick){
+    const card=currentCard;
+    if(!card||feedback)return;
+    const next=deck.filter(c=>card!==c);
+    if(action==='drop'){if(commitDeck(next))render('top');return}
+    const correct=action==='recall'?pick===card.answer:action==='got';
+    const stage=correct?Math.min(intervals.length-1,card.stage+1):0;
+    const priority=correct?0:(card.priority||0)+1;
+    const updated={...card,priority,stage,due:Date.now()+(correct?86400000*daysFor(card):600000)};
+    if(commitDeck([...next,updated])){
+      if(action==='recall')feedback={card,correct,pick,next:updated};
+      render('top');
+      $('.revision .solution')?.scrollIntoView({block:'nearest'});
     }
-    if(commitDeck(next))render('top');
   }
   function download(m){
     const selected=quizFor(m,lang);
@@ -1729,7 +1792,7 @@ export default function(component) {
     show(title,`<p>${txt(message)}</p><div class="row">${btn('close',null,'Cancel','plain')+btn(action,'trash','Remove','primary')}</div>`);
   }
   function goto(place){
-    screen=place;drawer=false;shown=false;render('top');
+    clearTurn();screen=place;drawer=false;render('top');
   }
   root.addEventListener('click',async event=>{
     const el=event.target.closest('[data-a]');
@@ -1816,7 +1879,10 @@ export default function(component) {
         teach=false;clearAudio();render('answer');break;}
       case 'retry':game.picks=[];game.hint=false;game.checked=false;quizView();break;
       case 'queue':queue();break;
-      case 'flip':shown=true;render();break;
+      case 'cardHint':reviewHint=true;render();$('.revision .hint')?.scrollIntoView({block:'nearest'});break;
+      case 'recall':rate(a,i);break;
+      case 'advanceCard':case 'refreshCards':goto('review');break;
+      case 'flip':shown=true;render();$('.revision .solution')?.scrollIntoView({block:'nearest'});break;
       case 'again':case 'got':rate(a);break;
       case 'drop':confirmBox('Remove this card?','You can add it again by taking the quiz.','dropYes');break;
       case 'dropYes':close();rate('drop');break;
