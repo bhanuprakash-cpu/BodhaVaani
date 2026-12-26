@@ -6,15 +6,19 @@
 
 BodhaVaani is a multilingual study assistant. Ask a question in your own words, upload class notes or record your voice. Get an explanation in a familiar language, then test what you remember.
 
-## Try a lesson without an API key
+## Try the learning loop without an API key
 
-1. Open **Python loops** under **Explore a lesson**.
-2. Move the slider to **6**. Predict the last number before you check the output.
-3. Select **Quiz me** and answer the three questions.
-4. Choose **Review missed** to practise the questions you got wrong. If you got them all right, choose **Review all**.
-5. In **Review**, recall the answer before selecting **Reveal answer**. Choose **Again in 10 min** for more practice or **Got it** to review later.
+What does `range(4)` produce? A student who answers “1, 2, 3, 4” has the count right but the starting point wrong. BodhaVaani gives feedback, remembers the missed question and brings it back for another try.
 
-The **Photosynthesis** and **Coin probability** starter lessons also work without a key.
+1. Choose **Python loops** under **Explore a lesson**. Move the slider to **6** to see the output change from 0 through 5.
+2. Select **Quiz me**. Switch the quiz language to **Telugu** or another supported language. You can switch back to English without losing your place.
+3. Answer all three questions. Try **1, 2, 3, 4** for the first to see how BodhaVaani explains the mistake.
+4. Select **View my progress** to see your accuracy, streak, weekly activity and cards due. Choose **Review now** to practise the missed question. With a perfect score you can choose **Review all** on the results screen instead.
+5. Use a hint if needed, then answer from memory. The correct sequence for `range(4)` is **0, 1, 2, 3**.
+
+**Smart revision** prioritises repeated mistakes. A missed review returns in 10 minutes. Correct answers move the next review out by 1, 3, 7, 14 and then 30 days. Missed starter questions are saved automatically. For AI-generated quizzes, you choose which cards to keep from the results screen.
+
+**Photosynthesis** and **Coin probability** also work without a key. The starter explanations are in English and the built-in quizzes support all 11 languages. On phones, use the bottom navigation to move between **Study**, **Saved**, **Review** and **Progress**.
 
 ## Try the Telugu example from the video
 
@@ -36,6 +40,8 @@ Use **+** in the chat box to attach a file, or use the **microphone** to ask a q
 | --- | --- | --- |
 | Documents | Text-based PDF, DOCX, UTF-8 TXT | 10 MB per file, up to 20 pages per PDF |
 | Audio and video | MP3, WAV, M4A, MP4, WebM, OGG, FLAC | 30 seconds and 10 MB in the free demo, 5 minutes and 50 MB with a personal key |
+
+For a text PDF, ask a question about a particular page. When a reply includes a matching page label, select it to compare the answer with the original passage. Transcript time labels work the same way.
 
 For video files, BodhaVaani transcribes speech from the audio track and skips the frames.
 
@@ -70,7 +76,7 @@ To use live tutoring locally, open **Settings**, enter your [personal Sarvam API
 
 ## Privacy
 
-Live requests send relevant text, recent chat context or audio through the app server to Sarvam. Use material you have permission to share. Saved lessons and review cards stay in the current browser profile until cleared. Other people who use that profile can see them.
+Live requests send relevant text, recent chat context or audio through the app server to Sarvam. Use material you have permission to share. Saved lessons, review cards, display preferences and up to 1,000 recent quiz results stay in the current browser profile until cleared. Other people who use that profile can see them.
 
 ## About the project
 
