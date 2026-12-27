@@ -1,0 +1,18 @@
+# Local credentials and configuration
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# Virtual environments and local app state
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.bodhavaani/
+*.sqlite3
+
+# Local test output
+.pytest_cache/
+test-results/
+playwright-report/

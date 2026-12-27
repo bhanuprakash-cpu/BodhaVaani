@@ -8,7 +8,7 @@ A beginner might know that `range(6)` runs six times and still print the wrong n
 
 ## Try the cricket challenge without an API key
 
-1. Open the [study room](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/) and select **Cricket challenge · Python**. Predict what the loop prints. Choose **1, 2, 3, 4, 5, 6** to see where your prediction differs from Python’s output.
+1. [Start the three-question challenge](https://bodhavaani-hkemp86czmcub6sjlzshfg.streamlit.app/?lesson=cricket) or select **Cricket challenge · Python** in the study room. Predict what the loop prints. Choose **1, 2, 3, 4, 5, 6** to see where your prediction differs from Python’s output.
 2. Switch the quiz to **Telugu**. Your answer stays selected. Compare the two rows, then pick the loop that numbers the six legal balls of an over from 1 to 6.
 3. Use that rule to label a row of seats. Choose **Retry** on the results screen for different seat numbers and a different order of choices.
 4. Open **Review** to try the missed question again, or **My progress** to see your accuracy and practice streak.
@@ -39,7 +39,7 @@ Select **Teach it back** and explain why both loops run six times. Choose **List
 
 ## Study from your own material
 
-Use **+** in the chat box to attach a file, or use the **microphone** to ask a question. Review the extracted text or transcript before sending your question.
+Use **+** in the chat box to attach a file, or use the **microphone** to ask a question. Review the extracted text or transcript before sending your question. If the microphone permission prompt stalls, choose **Keep typing** or press Escape to return to your draft.
 
 | Material | Supported formats | Limits |
 | --- | --- | --- |
@@ -78,6 +78,24 @@ python -m streamlit run BodhaVaaniStudio.py --server.address 127.0.0.1
 Open the local URL printed in the terminal. [BodhaVaaniStudio.py](BodhaVaaniStudio.py) is the current app. The older `app.py` is still in the repository.
 
 To use live tutoring locally, open **Settings**, enter your [personal Sarvam API key](https://indus.sarvam.ai/key-management) and select **Apply settings**. Live requests use your Sarvam credits. Keep your key out of source files, commits and screenshots.
+
+## Deployment and checks
+
+The public study room runs on Streamlit Community Cloud from `main` with `BodhaVaaniStudio.py` as the entry point. For a new deployment, select that file and keep `requirements.txt` at the repository root. The regular URL opens the study room. Append `?lesson=cricket` for a direct link to the first question.
+
+The built-in lessons, quizzes and review work without secrets. To sponsor a limited number of live requests, set `api_key` and an integer `daily_limit` under `[sarvam]` in the hosting dashboard’s secrets settings. Never commit real keys. The local counter uses SQLite and can reset when a host replaces its storage. For a shared counter across instances, configure both `quota_url` and `quota_token` for Upstash under the same section.
+
+**Quick check** — Open the challenge, choose A, switch to Telugu and back, then choose A and C. Expect 2 of 3. Open **Review missed**, correct the first answer and check the next review date.
+
+For an automated desktop and phone check, start the local server above. In a second terminal at the repository root, run the following commands. Playwright is only needed for tests.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python smoke_test.py
+```
+
+The test uses temporary browser profiles and makes no paid AI requests. It checks the challenge link, language changes, scoring, scheduled review after reloading and the progress screen.
 
 ## Privacy
 

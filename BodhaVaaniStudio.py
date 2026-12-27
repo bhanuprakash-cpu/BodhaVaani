@@ -1470,7 +1470,9 @@ export default function(component) {
     root.sender('event',{action:'usage',id:uid(),visitor:browserId()});
   }
   const rpc=(action,params)=>new Promise((resolve,reject)=>{
-    const id=uid(),timeout=setTimeout(()=>{if(pending?.id===id){pending=null;reject(Error('Response timed out. Check the terminal and try again.'))}},action==='extract'?960000:105000);
+    const media=action==='extract'&&!/\.(pdf|txt|docx)$/i.test(params.filename);
+    const wait=media?(guest()?170000:960000):105000;
+    const id=uid(),timeout=setTimeout(()=>{if(pending?.id===id){pending=null;reject(Error('The request timed out. Check your connection and retry.'))}},wait);
     pending={resolve,reject,id,timeout};
     const token=action==='extract'&&/\.(pdf|txt|docx)$/i.test(params.filename)?'':key;
     // A saved reply keeps its spoken language even when the learner changes the picker.
@@ -1576,7 +1578,7 @@ export default function(component) {
     return `<div class="scroll" id="history"><div class="wrap messages">
     ${chat.items.map((m,i)=>`<article id="item${i}">
     ${m.demo!=null?`<div class="demoHeading">${m.demo===CRICKET?ball:illus(m.demo)}<div><div class="eyebrow">${examples[m.demo].tag} · Starter lesson</div><h2>${txt(m.question)}</h2></div></div>`:`<div class="question">${m.file?`<small>${icon('file',14)}${txt(m.file)}</small>`:''}${txt(m.question)}</div>`}
-    <div class="author"><span>${logo}</span>BodhaVaani <small>${m.correction?'Mistake review':m.feedback?'Teach it back':txt(m.lang)}</small></div>
+    <div class="author"><span>${logo}</span>BodhaVaani <small>${m.selfCheck?'Self-check · No AI grading':m.correction?'Mistake review':m.feedback?'Teach it back':txt(m.lang)}</small></div>
     <div class="reply" dir="auto">${reply(m,i)}</div>
     ${m.demo!=null&&m.demo!==CRICKET?labCard(m.demo):''}
     ${m===last()&&m.demo!=null&&m.demo!==CRICKET?`<button data-a="translate" class="small" ${lang==='English'?'hidden':''}>${icon('globe')}<span>Explain in ${txt(lang)}</span></button>`:''}
@@ -1734,6 +1736,7 @@ export default function(component) {
     $('.box').focus({preventScroll:true});
   }
   function close(){
+    if(modal==='micPermission')cancelPermission();
     $('#layer').innerHTML='';modal='';$('main').inert=drawer;$('aside').inert=false;
     prevFocus?.focus({preventScroll:true});
   }
@@ -1794,7 +1797,7 @@ export default function(component) {
       if(!answer)return;
     }
     if(!chat.items.length){chats.unshift(chat);chat.title=(source?.name||question).slice(0,66)}
-    chat.items.push({id:uid(),question,answer,feedback,lang:compareOnly&&lesson.demo!==CRICKET?'English':lang,file:!teach?source?.name:'',ref:teach?null:source});
+    chat.items.push({id:uid(),question,answer,feedback,selfCheck:compareOnly,lang:compareOnly&&lesson.demo!==CRICKET?'English':lang,file:!teach?source?.name:'',ref:teach?null:source});
     teach=false;chat.draft='';clearAudio();render('answer');
   }
   function readData(file){
@@ -1824,13 +1827,38 @@ export default function(component) {
     $('#length').textContent=len.toLocaleString()+' / '+chatLimit().toLocaleString()+' characters'+(len>chatLimit()?' · Shorten to continue':'');
     $('[data-a=use]').disabled=!len||len>chatLimit();
   }
+  // A browser permission request can remain unanswered indefinitely. A cancelled
+  // request must never start recording, even if permission arrives during a retry.
+  let permission=null;
+  function cancelPermission(){
+    clearTimeout(permission?.timeout);
+    permission=null;
+  }
   async function record(){
     if(!askKey())return;
     if(guest()&&remaining===1&&Date.now()<resetsAt){notify('One request left. Type your question to get an answer. Voice needs two requests.');return}
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('Use localhost or HTTPS in Chrome or Edge, or attach an audio file.');return}
-    const stream=await run('Allow microphone access…',async()=>{try{return await navigator.mediaDevices.getUserMedia({audio:true})}catch{throw Error('Please allow microphone access for this page and try again.')}});
-    if(!stream)return;
+    if(permission||recording)return;
+    show('Use your microphone?',`<p>Choose Allow in your browser to record. You can discard the recording before sending it to Sarvam.</p>
+      ${btn('close',null,'Keep typing','secondary')}`,'micPermission',true);
+    const attempt={};
+    permission=attempt;
+    attempt.timeout=setTimeout(()=>{
+      if(permission!==attempt)return;
+      close();notify('No microphone response. Type your question or tap the microphone to try again.');
+    },30000);
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    }catch{
+      if(permission===attempt){
+        close();notify('Microphone unavailable. Check your browser permissions or type your question.');
+      }
+      return;
+    }
     const release=()=>stream.getTracks().forEach(t=>t.stop());
+    if(permission!==attempt||!root.isConnected){release();return}
+    close();
     try{
       const recorder=new MediaRecorder(stream),chunks=[];recording=recorder;
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
@@ -1881,8 +1909,8 @@ export default function(component) {
       ${g.lesson.demo===CRICKET?`<p class="teachPrompt">${txt(cricketCopy[lang][4])}</p>${btn('explainRun','bulb','Teach it back','secondary')}`:`<p>${missed.length?t.repeat:t.teach}</p>`}
       ${g.lesson.demo===0?btn('cricket','right','Try the cricket challenge','secondary'):''}
       ${g.set.map((x,j)=>`<div class="summary"><strong>${x.answer===g.picks[j]?'✓':'↻'} ${txt(x.q)}</strong><small>${txt(x.choices[x.answer])}</small></div>`).join('')}
-      ${!missed.length?'':ready()&&!freeLimitReached()?btn('remedy','bulb',t.remedy,'secondary'):
-        `<details class="localReason"><summary>${txt(t.remedy)}</summary>
+      ${!missed.length?'':ready()&&!freeLimitReached()&&!g.localReason?btn('remedy','bulb',t.remedy,'secondary'):
+        `<details class="localReason" ${g.localReason?'open':''}><summary>${txt(t.remedy)}</summary>
           <strong>${txt(missed[0].q)}</strong>
           ${compareTrace(missed[0],g.picks[g.set.indexOf(missed[0])],lang)}
           <p>${txt(missed[0].why)}</p></details>`}
@@ -2030,7 +2058,7 @@ export default function(component) {
       case 'close':close();staged=null;break;
       case 'settings':settings();break;
       case 'apply':key=$('#token').value.trim()||key;bridge=$('#bridge').checked;close();drawer=false;render();notify('Settings applied for this tab.');break;
-      case 'erase':key='';close();render();refreshUsage();notify('Key removed.');break;
+      case 'erase':key='';close();drawer=false;render();refreshUsage();notify('Key removed.');break;
       case 'translate':{
         if(chat.draft.trim()){notify('Finish your current draft first.');break}
         teach=false;
@@ -2088,13 +2116,18 @@ export default function(component) {
         if(freeLimitReached()){quizView();$('.localReason').open=true;break}
         const c=game.missed[0],choice=c.choices[game.picks[game.set.indexOf(c)]];
         const answer=await run('Finding a different example…',()=>rpc('remedy',{lesson:game.lesson.answer,problem:c.q,choice,expected:c.choices[c.answer]}));
-        if(!answer){quizView(true);break}
+        if(!answer){
+          // A shared allowance may run out between opening results and this click.
+          // Show the existing explanation without a second billable attempt.
+          game.localReason=true;quizView(true);
+          $('.localReason').scrollIntoView({block:'nearest'});break;
+        }
         const question=c.q+'\n\nMy answer was “'+choice+'”. How should I think about this?';
         chat.items.push({id:uid(),question,answer,lang,feedback:true,correction:true});
         teach=false;clearAudio();render('answer');break;}
       case 'explainRun':
         close();teach=true;render('bottom');$('#draft').focus();break;
-      case 'retry':if(game.lesson.demo===CRICKET)rotateSeats(game);game.picks=[];game.hint=false;game.checked=false;quizView();break;
+      case 'retry':if(game.lesson.demo===CRICKET)rotateSeats(game);game.picks=[];game.hint=false;game.checked=false;game.localReason=false;quizView();break;
       case 'queue':queue();break;
       case 'cardHint':reviewHint=true;render();$('.revision .hint')?.scrollIntoView({block:'nearest'});break;
       case 'recall':rate(a,i);break;
@@ -2175,7 +2208,10 @@ export default function(component) {
     }
   };
   narrow.addEventListener('change',onLayout);
-  fresh();render();
+  // Only the initial mount handles the shared link. Component reruns keep the
+  // learner's current question and never submit a prompt or start recording.
+  if(component.data?.cricket)openCricket();
+  else{fresh();render()}
   if(demo)refreshUsage();
 }
 
@@ -2219,6 +2255,7 @@ def main():
     ui = st.components.v2.component("study", js=JS, css=CSS)
     data = dict(st.session_state.get("last", {}))
     data["demo"] = bool(shared_config())
+    data["cricket"] = st.query_params.get("lesson") == "cricket"
     ui(key="bv", data=data, on_event_change=on_request)
 
 if __name__=="__main__":
